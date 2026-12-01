@@ -18,14 +18,14 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { global-json-file: global.json }
       # The media-tool unit tests (video, PDF, Office renditions) shell out to the real binaries, same as the integration shards.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg poppler-utils libreoffice-writer libreoffice-impress libreoffice-calc
       - run: dotnet build Dam.sln -c Release
       - run: dotnet test tests/Dam.UnitTests -c Release --no-build --logger "trx;LogFileName=results.trx" --logger GitHubActions
       - if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: dotnet-unit-test-results, path: "**/TestResults/*.trx" }
 
   dotnet-integration:
@@ -36,7 +36,7 @@ jobs:
       matrix: { shard: [1, 2, 3, 4] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with: { global-json-file: global.json }
       # Video, PDF and Office rendition tests shell out to ffmpeg, Poppler and LibreOffice, same as the worker/delivery images at runtime.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ffmpeg poppler-utils libreoffice-writer libreoffice-impress libreoffice-calc
@@ -50,7 +50,7 @@ jobs:
           echo "shard ${{ matrix.shard }}/4 filter: $filter"
           dotnet test tests/Dam.IntegrationTests -c Release --no-build --filter "$filter" --logger "trx;LogFileName=results-${{ matrix.shard }}.trx" --logger GitHubActions --logger "console;verbosity=normal" --blame-hang --blame-hang-dump-type none --blame-hang-timeout 6m
       - if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "dotnet-integration-results-${{ matrix.shard }}", path: "**/TestResults/**" }
 
   dotnet:
@@ -69,7 +69,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@f40ffcd9367d9f12939873eb1018b921a783ffaa # v4
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with: { node-version: 22, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm format:check && pnpm lint
@@ -86,7 +86,7 @@ jobs:
       matrix: { language: [csharp, javascript-typescript] }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@a98b56852c35b8e3190ac28c8c2271da59106c68 # v6.0.0
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         if: matrix.language == 'csharp'
         with: { global-json-file: global.json }
       - uses: github/codeql-action/init@87ef0dc97def48aa960fbf026a2563ee9dbdb470 # v3
@@ -95,7 +95,7 @@ jobs:
         run: dotnet build Dam.sln -c Release
       # Results go to the Security tab (free on public repos) and the job also fails on any error-level finding.
       # Dependabot PRs run with a read-only token and cannot upload, so they only get the in-job gate.
-      - uses: github/codeql-action/analyze@1190a975f95ce23525efb6a3fc21ea29567c1b52 # v3
+      - uses: github/codeql-action/analyze@915412ff23e8b7659517e607487dbeae018f2934 # v3
         with: { upload: "${{ github.actor == 'dependabot[bot]' && 'never' || 'always' }}", output: sarif-results, category: "/language:${{ matrix.language }}" }
       - name: Fail on error-level findings
         run: |
@@ -103,7 +103,7 @@ jobs:
           echo "error-level CodeQL findings: $n"
           [ "$n" -eq 0 ]
       - if: always()
-        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "codeql-${{ matrix.language }}", path: sarif-results }
 
   semgrep:
@@ -128,7 +128,7 @@ jobs:
         run: |
           docker run --rm -v "$PWD:/repo" "$TRIVY" fs /repo --format cyclonedx --output /repo/sbom-source.cdx.json \
             --skip-dirs node_modules,tests
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: sbom-source, path: sbom-source.cdx.json }
 
   helm:
@@ -136,7 +136,7 @@ jobs:
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: azure/setup-helm@9bc31f4ebc9c6b171d7bfbaa5d006ae7abdb4310 # v5.0.1
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
       - run: helm lint deploy/helm/dam
 
   images:
@@ -182,11 +182,11 @@ jobs:
         run: |
           docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:/out" "$TRIVY" image \
             scan/${{ matrix.name }}:${{ github.sha }} --format cyclonedx --output /out/sbom-${{ matrix.name }}.cdx.json
-      - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with: { name: "sbom-${{ matrix.name }}", path: "sbom-${{ matrix.name }}.cdx.json" }
       - name: Log in to GHCR
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
-        uses: docker/login-action@dbcb813823bdd20940b903addbd779551569679f # v4.6.0
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - name: Push multi-arch, tagged by git SHA
         if: github.ref == 'refs/heads/main' && github.event_name == 'push'
